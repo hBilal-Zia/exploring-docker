@@ -1,6 +1,6 @@
 import { createServer, IncomingMessage, ServerResponse } from "http";
 import dotenv from "dotenv";
-import mysql, { PoolOptions } from 'mysql2/promise';
+import mysql, { PoolOptions, RowDataPacket } from 'mysql2/promise';
 dotenv.config();
 
 const PORT = process.env.PORT;
@@ -59,12 +59,12 @@ async function initDB() {
   try {
     await conn.query('BEGIN;');
     await conn.query('CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTO_INCREMENT, name TEXT);');
-    const result = await conn.query('SELECT * FROM users LIMIT 1;');
+    const [result, _] = await conn.query<RowDataPacket[]>('SELECT * FROM users LIMIT 1;');
 
-    if (!result[0]) {
-      conn.query("INSERT INTO users (name) VALUES ('bilal'), ('umer');");     
-      conn.query('COMMIT;');
+    if (result.length === 0) {
+      await conn.query("INSERT INTO users (name) VALUES ('bilal'), ('umer');");     
     }
+    await conn.query('COMMIT;');
   } catch (error: any) {
     console.log('Error initializing db: ', error.message)
     conn.query('ROLLBACK;')
