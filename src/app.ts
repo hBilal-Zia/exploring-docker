@@ -1,10 +1,40 @@
 import { createServer, IncomingMessage, ServerResponse } from "http";
+import dotenv from "dotenv";
+import mysql, { PoolOptions } from 'mysql2/promise';
+dotenv.config();
 
-const PORT = 3000;
+const PORT = process.env.PORT;
+
+
+const access: PoolOptions = {
+  user: process.env.DB_USER,
+  database: process.env.DB_NAME,
+  password: process.env.DB_PASSWORD,
+  host: process.env.DB_HOST,
+  port: parseInt(process.env.DB_PORT as string),
+};
+
+const conn = mysql.createPool(access);
+
+
 
 const server = createServer(
-  (req: IncomingMessage, res: ServerResponse) => {
-    res.writeHead(200, { "Content-Type": "application/json" });
+  async (req: IncomingMessage, res: ServerResponse) => {
+
+    if (req.url === '/users') {
+      const result = await conn.query('SELECT * FROM users;');
+      res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(
+      {
+        ssucess: true,
+        message: "Users Listed",
+        data: {
+          users: result[0]
+        }
+      }
+    ));
+    } else {
+      res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(
       {
         ssucess: true,
@@ -12,9 +42,33 @@ const server = createServer(
         timeStamp: Date.now()
       }
     ));
+    }
+    
   }
 );
 
-server.listen(PORT, () => {
+server.listen(PORT, async () => {
+
+  await initDB();
+
   console.log(`Server running at http://localhost:${PORT}`);
 });
+
+
+async function initDB() {
+  try {
+    await conn.query('BEGIN;');
+    await conn.query('CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTO_INCREMENT, name TEXT);');
+    const result = await conn.query('SELECT * FROM users LIMIT 1;');
+
+    if (!result[0]) {
+      conn.query("INSERT INTO users (name) VALUES ('bilal'), ('umer');");     
+      conn.query('COMMIT;');
+    }
+  } catch (error: any) {
+    console.log('Error initializing db: ', error.message)
+    conn.query('ROLLBACK;')
+    throw error;
+    
+  }
+}
