@@ -26,7 +26,7 @@ const server = createServer(
       res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(
       {
-        ssucess: true,
+        success: true,
         message: "Users Listed",
         data: {
           users: result[0]
@@ -37,7 +37,7 @@ const server = createServer(
       res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(
       {
-        ssucess: true,
+        success: true,
         message: "Hello from node Http Server",
         timeStamp: Date.now()
       }
